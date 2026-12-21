@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Study Mode</string>
+    <string name="accessibility_service_description">Study Mode uses Accessibility Service to detect foreground apps and block selected distracting applications during focus sessions. This service only monitors app package names and does not collect any personal data, keystrokes, or screen content.</string>
+</resources>
