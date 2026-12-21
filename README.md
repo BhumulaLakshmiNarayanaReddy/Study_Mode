@@ -24,15 +24,16 @@ Study Mode runs **100% locally** on your device with no cloud storage or externa
 
 ## 🧠 Tech Stack
 
-- **Frontend:** Flutter (Dart) — cross-platform UI with Material 3 styling
-- **State Management:** Riverpod — predictable, reactive app state
-- **Navigation:** GoRouter — clean declarative and nested routing
-- **Local Database:** Drift (SQLite) — fast, type-safe local storage for schedules, goals, and history
-- **Native Android Bridge:** Kotlin (`MethodChannel`: `study_mode/native`)
-- **Background Services:** `FocusForegroundService` & `BlockingAccessibilityService`
-- **Scheduling & Persistence:** Android `AlarmManager`, `ScheduleReceiver`, and `BootReceiver`
-- **Platform:** Android
-
+| Category | Technology | Purpose |
+| :--- | :--- | :--- |
+| **Frontend** | Flutter (Dart) | Cross-platform UI with Material 3 styling |
+| **State Management** | Riverpod | Predictable, reactive app state |
+| **Navigation** | GoRouter | Clean declarative and nested routing |
+| **Local Database** | Drift (SQLite) | Fast, type-safe local storage for schedules, goals, and history |
+| **Native Bridge** | Kotlin (`MethodChannel`) | Communication via `study_mode/native` |
+| **Background Services** | `FocusForegroundService` & `BlockingAccessibilityService` | Live session timer and real-time app blocking |
+| **Scheduling** | `AlarmManager`, `ScheduleReceiver` & `BootReceiver` | Automated triggers and reboot persistence |
+| **Platform** | Android | Target operating system |
 
 ## 👀 App Preview
 
