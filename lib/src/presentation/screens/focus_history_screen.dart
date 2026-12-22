@@ -373,8 +373,11 @@ class _StatisticsTabState extends ConsumerState<_StatisticsTab> {
     try {
       final repo = ref.read(focusRepositoryProvider);
       final now = DateTime.now();
+      // Get the start of the current week
       final currentWeekStart = _getWeekStart(now).add(Duration(days: 7 * _weekOffset));
-      final weekEnd = currentWeekStart.add(const Duration(days: 6));
+      final weekEnd = currentWeekStart.add(
+        const Duration(days: 6, hours: 23, minutes: 59, seconds: 59),
+      );
 
       final results = await Future.wait([
         repo.getTotalFocusTime(startDate: currentWeekStart, endDate: weekEnd),

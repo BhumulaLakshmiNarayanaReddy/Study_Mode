@@ -68,10 +68,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           hasAccessibility = enabled && running;
         }
       } catch (_) {}
+
+      bool hasOverlay = false;
+      try {
+        hasOverlay = await channel.invokeMethod<bool>('hasOverlayPermission') ?? false;
+      } catch (_) {}
+
       final notificationStatus = await Permission.notification.status;
       final hasNotification = notificationStatus.isGranted;
 
-      final allGranted = hasUsage && hasAccessibility && hasNotification;
+      final allGranted = hasUsage && hasAccessibility && hasNotification && hasOverlay;
 
       // Keep persisted permission flags synced in background
       await updateSettings(settings.copyWith(

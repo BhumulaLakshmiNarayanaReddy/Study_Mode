@@ -217,13 +217,13 @@ class _DailyGoalsScreenState extends ConsumerState<DailyGoalsScreen> {
               Card(
                 child: Column(
                   children: [
-                    _WeeklyGoalDay(day: 'Mon', screenTimeMet: _dayMet(1), focusTimeMet: _dayMet(2), isToday: _todayDayStatic() == 'Mon'),
-                    _WeeklyGoalDay(day: 'Tue', screenTimeMet: _dayMet(3), focusTimeMet: _dayMet(4), isToday: _todayDayStatic() == 'Tue'),
-                    _WeeklyGoalDay(day: 'Wed', screenTimeMet: _dayMet(5), focusTimeMet: _dayMet(6), isToday: _todayDayStatic() == 'Wed'),
-                    _WeeklyGoalDay(day: 'Thu', screenTimeMet: _dayMet(7), focusTimeMet: _dayMet(8), isToday: _todayDayStatic() == 'Thu'),
-                    _WeeklyGoalDay(day: 'Fri', screenTimeMet: _dayMet(9), focusTimeMet: _dayMet(10), isToday: _todayDayStatic() == 'Fri'),
-                    _WeeklyGoalDay(day: 'Sat', screenTimeMet: _dayMet(11), focusTimeMet: _dayMet(12), isToday: _todayDayStatic() == 'Sat'),
-                    _WeeklyGoalDay(day: 'Sun', screenTimeMet: _dayMet(13), focusTimeMet: _dayMet(14), isToday: _todayDayStatic() == 'Sun'),
+                    _WeeklyGoalDay(day: 'Mon', screenTimeMet: _isScreenTimeMet(1), focusTimeMet: _isFocusTimeMet(1), isToday: _todayDayStatic() == 'Mon'),
+                    _WeeklyGoalDay(day: 'Tue', screenTimeMet: _isScreenTimeMet(2), focusTimeMet: _isFocusTimeMet(2), isToday: _todayDayStatic() == 'Tue'),
+                    _WeeklyGoalDay(day: 'Wed', screenTimeMet: _isScreenTimeMet(3), focusTimeMet: _isFocusTimeMet(3), isToday: _todayDayStatic() == 'Wed'),
+                    _WeeklyGoalDay(day: 'Thu', screenTimeMet: _isScreenTimeMet(4), focusTimeMet: _isFocusTimeMet(4), isToday: _todayDayStatic() == 'Thu'),
+                    _WeeklyGoalDay(day: 'Fri', screenTimeMet: _isScreenTimeMet(5), focusTimeMet: _isFocusTimeMet(5), isToday: _todayDayStatic() == 'Fri'),
+                    _WeeklyGoalDay(day: 'Sat', screenTimeMet: _isScreenTimeMet(6), focusTimeMet: _isFocusTimeMet(6), isToday: _todayDayStatic() == 'Sat'),
+                    _WeeklyGoalDay(day: 'Sun', screenTimeMet: _isScreenTimeMet(7), focusTimeMet: _isFocusTimeMet(7), isToday: _todayDayStatic() == 'Sun'),
                   ],
                 ),
               ),
@@ -251,10 +251,23 @@ class _DailyGoalsScreenState extends ConsumerState<DailyGoalsScreen> {
     );
   }
 
-  bool _dayMet(int dayOffset) {
-    if (_weeklySummary == null) return false;
-    // This is simplified - real implementation would check weeklySummary.dailyGoals
-    // For now return false as placeholder
+  bool _isScreenTimeMet(int weekday) {
+    final goals = _weeklySummary?.dailyGoals ?? [];
+    for (final goal in goals) {
+      if (goal.date.weekday == weekday) {
+        return goal.screenTimeGoalMs > 0 && goal.screenTimeProgress <= 1.0;
+      }
+    }
+    return false;
+  }
+
+  bool _isFocusTimeMet(int weekday) {
+    final goals = _weeklySummary?.dailyGoals ?? [];
+    for (final goal in goals) {
+      if (goal.date.weekday == weekday) {
+        return goal.focusTimeGoalSec > 0 && goal.focusTimeProgress >= 1.0;
+      }
+    }
     return false;
   }
 

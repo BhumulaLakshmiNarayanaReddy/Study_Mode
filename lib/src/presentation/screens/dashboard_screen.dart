@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_mode/src/core/design/design_system.dart';
 import 'package:study_mode/src/core/services/service_locator.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -336,121 +338,222 @@ class _FocusStatsCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    // Placeholder data
-    const totalFocusTime = 2 * 3600 + 45 * 60; // 2h 45m
-    const sessionsCount = 5;
+    // Get the start and end of the current day
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayEnd = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    final weekStart = todayStart.subtract(Duration(days: now.weekday - 1));
+    final weekEnd = weekStart.add(const Duration(days: 6, hours: 23, minutes: 59, seconds: 59));
+    final repo = ref.watch(focusRepositoryProvider);
 
-    final hours = totalFocusTime ~/ 3600;
-    final minutes = (totalFocusTime % 3600) ~/ 60;
-    final formattedTime = hours > 0 ? '${hours}h ${minutes}m' : '${minutes}m';
+    return FutureBuilder<List<dynamic>>(
+      future: Future.wait([
+        repo.getTotalFocusTime(startDate: todayStart, endDate: todayEnd),
+        repo.getCompletedSessionsCount(startDate: todayStart, endDate: todayEnd),
+        repo.getAverageSessionDuration(startDate: todayStart, endDate: todayEnd),
+        repo.getDailyFocusTimeMap(startDate: weekStart, endDate: weekEnd),
+      ]),
+      builder: (context, snapshot) {
+        final data = snapshot.data;
+        final totalFocusTime = (data?[0] as int?) ?? 0;
+        final sessionsCount = (data?[1] as int?) ?? 0;
+        final avgSec = ((data?[2] as double?) ?? 0).round();
+        final dailyFocus = (data?[3] as Map<DateTime, int>?) ?? {};
 
-    return Card(
-      elevation: AppSpacing.elevationLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppSpacing.cardBorderRadius,
-        side: BorderSide(
-          color: colorScheme.outlineVariant,
-          width: 1,
-        ),
-      ),
-      child: Padding(
-        padding: AppSpacing.cardAll,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+        final hours = totalFocusTime ~/ 3600;
+        final minutes = (totalFocusTime % 3600) ~/ 60;
+        final formattedTime = hours > 0 ? '${hours}h ${minutes}m' : '${minutes}m';
+
+        final avgFormatted = avgSec >= 3600
+            ? '${avgSec ~/ 3600}h ${(avgSec % 3600) ~/ 60}m'
+            : '${avgSec ~/ 60}m';
+
+        return Card(
+          elevation: AppSpacing.elevationLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppSpacing.cardBorderRadius,
+            side: BorderSide(
+              color: colorScheme.outlineVariant,
+              width: 1,
+            ),
+          ),
+          child: Padding(
+            padding: AppSpacing.cardAll,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentContainer,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  ),
-                  child: Icon(
-                    Icons.timer_outlined,
-                    color: AppColors.accent,
-                    size: AppSpacing.iconMd,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Focus Statistics',
-                        style: AppTypography.titleMedium.copyWith(
-                          color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: AppColors.accentContainer,
+                        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                       ),
-                      Text(
-                        'Today\'s focus sessions',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+                      child: Icon(
+                        Icons.timer_outlined,
+                        color: AppColors.accent,
+                        size: AppSpacing.iconMd,
                       ),
-                    ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => context.push('/history'),
-                  child: Text(
-                    'History',
-                    style: AppTypography.labelLarge.copyWith(
-                      color: colorScheme.primary,
                     ),
-                  ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Focus Statistics',
+                            style: AppTypography.titleMedium.copyWith(
+                              color: colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            'Today\'s focus sessions',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => context.push('/history'),
+                      child: Text(
+                        'History',
+                        style: AppTypography.labelLarge.copyWith(
+                          color: colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: AppSpacing.xl),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatItem(
+                        value: formattedTime,
+                        label: 'Focus Time',
+                        icon: Icons.timer,
+                        color: AppColors.accent,
+                      ),
+                    ),
+                    Expanded(
+                      child: _StatItem(
+                        value: sessionsCount.toString(),
+                        label: 'Sessions',
+                        icon: Icons.check_circle_outline,
+                        color: AppColors.success,
+                      ),
+                    ),
+                    Expanded(
+                      child: _StatItem(
+                        value: avgFormatted,
+                        label: 'Avg Session',
+                        icon: Icons.analytics_outlined,
+                        color: AppColors.focusComplete,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                _buildWeeklyChart(weekStart, dailyFocus, colorScheme),
               ],
             ),
-            const SizedBox(height: AppSpacing.xl),
-            Row(
-              children: [
-                Expanded(
-                  child: _StatItem(
-                    value: formattedTime,
-                    label: 'Focus Time',
-                    icon: Icons.timer,
-                    color: AppColors.accent,
-                  ),
-                ),
-                Expanded(
-                  child: _StatItem(
-                    value: sessionsCount.toString(),
-                    label: 'Sessions',
-                    icon: Icons.check_circle_outline,
-                    color: AppColors.success,
-                  ),
-                ),
-                Expanded(
-                  child: _StatItem(
-                    value: '33m',
-                    label: 'Avg Session',
-                    icon: Icons.analytics_outlined,
-                    color: AppColors.focusComplete,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            // Weekly chart placeholder
-            Container(
-              height: 80,
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              ),
-              child: Center(
-                child: Text(
-                  'Weekly Focus Chart',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
+          ),
+        );
+      },
+    );
+  }
+  Widget _buildWeeklyChart(
+    DateTime weekStart,
+    Map<DateTime, int> dailyFocus,
+    ColorScheme colorScheme,
+  ) {
+    final dayFmt = DateFormat('E');
+    final todayIdx = DateTime.now().weekday - 1;
+    final bars = <BarChartGroupData>[];
+    final labels = <String>[];
+    double maxMinutes = 0;
+
+    for (var i = 0; i < 7; i++) {
+      final day = weekStart.add(Duration(days: i));
+      final seconds = dailyFocus[day] ?? 0;
+      final minutes = seconds / 60.0;
+      if (minutes > maxMinutes) maxMinutes = minutes;
+
+      bars.add(
+        BarChartGroupData(
+          x: i,
+          barRods: [
+            BarChartRodData(
+              toY: minutes,
+              color: i == todayIdx
+                  ? AppColors.accent
+                  : AppColors.accent.withValues(alpha: 0.45),
+              width: 14,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
             ),
           ],
+        ),
+      );
+      labels.add(dayFmt.format(day).substring(0, 1));
+    }
+
+    final maxY = maxMinutes > 0 ? maxMinutes * 1.25 : 30.0;
+
+    return Container(
+      height: 110,
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: BarChart(
+        BarChartData(
+          maxY: maxY,
+          gridData: const FlGridData(show: false),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                getTitlesWidget: (value, meta) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= labels.length) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      labels[idx],
+                      style: AppTypography.labelSmall.copyWith(
+                        color: idx == todayIdx
+                            ? AppColors.accent
+                            : colorScheme.onSurfaceVariant,
+                        fontWeight: idx == todayIdx ? FontWeight.w700 : FontWeight.w400,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          barTouchData: BarTouchData(
+            touchTooltipData: BarTouchTooltipData(
+              getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                return BarTooltipItem(
+                  '${rod.toY.round()} min',
+                  AppTypography.labelSmall.copyWith(color: colorScheme.onSurface),
+                );
+              },
+            ),
+          ),
+          barGroups: bars,
         ),
       ),
     );
@@ -508,14 +611,22 @@ class _DailyGoalCard extends ConsumerWidget {
 
     final screenTimeGoal = settings?.dailyScreenTimeGoal ?? (6 * 3600 * 1000);
     final actualScreenTime = today?.totalScreenTime ?? 0;
-    const focusTimeGoal = 3 * 3600; // 3 hours in seconds
-    const actualFocusTime = 2 * 3600 + 45 * 60; // 2h 45m
+    final focusTimeGoal = settings?.dailyFocusTimeGoal ?? (3 * 3600);
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayEnd = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    final repo = ref.watch(focusRepositoryProvider);
 
-    final screenTimeProgress = (actualScreenTime / screenTimeGoal).clamp(0.0, 1.0);
-    final focusTimeProgress = (actualFocusTime / focusTimeGoal).clamp(0.0, 1.0);
-    final screenTimeExceeded = actualScreenTime > screenTimeGoal;
+    return FutureBuilder<int>(
+      future: repo.getTotalFocusTime(startDate: todayStart, endDate: todayEnd),
+      builder: (context, snapshot) {
+        final actualFocusTime = snapshot.data ?? 0;
 
-    return Card(
+        final screenTimeProgress = (actualScreenTime / screenTimeGoal).clamp(0.0, 1.0);
+        final focusTimeProgress = (actualFocusTime / focusTimeGoal).clamp(0.0, 1.0);
+        final screenTimeExceeded = actualScreenTime > screenTimeGoal;
+
+        return Card(
       elevation: AppSpacing.elevationLow,
       shape: RoundedRectangleBorder(
         borderRadius: AppSpacing.cardBorderRadius,
@@ -719,6 +830,7 @@ class _DailyGoalCard extends ConsumerWidget {
         ),
       ),
     );
+      },
+    );
   }
 }
-

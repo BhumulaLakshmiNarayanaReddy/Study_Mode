@@ -468,7 +468,8 @@ class MainActivity : FlutterActivity() {
         // Live check: if the toggle is enabled but the service process is not actually
         // Use the authoritative system check: if Android/Settings reports the service is enabled,
         // treat it as running so we don't falsely show "turned off" when the UI process restarts.
-        val serviceRunning = isEnabled || BlockingAccessibilityService.isServiceRunning
+        val serviceRunning = BlockingAccessibilityService.isServiceRunning
+        val toggleEnabledButNotRunning = isEnabled && !serviceRunning
 
         val packageManager = packageManager
         val componentName = android.content.ComponentName(this, BlockingAccessibilityService::class.java)
@@ -483,7 +484,7 @@ class MainActivity : FlutterActivity() {
             "enabled" to isEnabled,
             "isServiceRunning" to serviceRunning,
             "serviceExists" to serviceExists,
-            "toggleEnabledButNotRunning" to false
+            "toggleEnabledButNotRunning" to toggleEnabledButNotRunning
         ))
     }
 

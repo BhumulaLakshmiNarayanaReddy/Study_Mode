@@ -117,20 +117,22 @@ final allGranted = usageAccessGranted &&
       batteryExempt;
 
     // Persist confirmed permission status
+    bool wasSetupCompleted = false;
     try {
       final getSettings = ref.read(getUserSettingsProvider);
       final updateSettings = ref.read(updateUserSettingsProvider);
       final settings = await getSettings();
+      wasSetupCompleted = settings.hasCompletedPermissionSetup;
       await updateSettings(settings.copyWith(
         hasUsageAccess: usageAccessGranted,
         hasAccessibilityService: accessibilityGranted,
         hasNotificationPermission: notificationGranted,
         hasOverlayPermission: overlayGranted,
-        hasCompletedPermissionSetup: allGranted ? true : settings.hasCompletedPermissionSetup,
+        hasCompletedPermissionSetup: allGranted ? true : wasSetupCompleted,
       ));
     } catch (_) {}
 
-    if (allGranted && mounted) {
+    if (allGranted && !wasSetupCompleted && mounted) {
       context.go('/dashboard');
     }
   }

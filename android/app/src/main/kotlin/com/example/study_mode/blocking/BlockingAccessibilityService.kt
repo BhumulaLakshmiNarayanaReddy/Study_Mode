@@ -129,11 +129,11 @@ class BlockingAccessibilityService : AccessibilityService() {
 
         if (System.currentTimeMillis() - lastExitTimestamp < 450L) return
 
-        val activePkg = (try { rootInActiveWindow?.packageName } catch (_: Throwable) { null }
-            ?: event.packageName)
-            ?.toString()
-            ?.trim()
-            ?: return
+        val activePkg = (event.packageName
+          ?: try { rootInActiveWindow?.packageName } catch (_: Throwable) { null })
+          ?.toString()
+          ?.trim()
+          ?: return
 
         if (activePkg.isEmpty() ||
             activePkg == packageName ||
@@ -374,10 +374,17 @@ class BlockingAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-    isServiceRunning = false
-    instance = null
-    removeBlockingOverlay()
-    return super.onUnbind(intent)
+        isServiceRunning = false
+        instance = null
+        removeBlockingOverlay()
+        return true
+    }
+
+    override fun onRebind(intent: Intent?) {
+        super.onRebind(intent)
+        isServiceRunning = true
+        instance = this
+        forceCheckForegroundNow()
     }
 
     override fun onDestroy() {

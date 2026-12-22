@@ -96,7 +96,7 @@ class FocusForegroundService : Service() {
                         .putBoolean(KEY_IS_STRICT, isStrictMode)
                         .putBoolean(KEY_ALLOW_PAUSE, allowPause)
 
-                    if (blockedList != null && blockedList.isNotEmpty()) {
+                    if (blockedList != null) {
                         val cleaned = blockedList.map { it.trim() }.filter { it.isNotEmpty() }
                         val json = if (cleaned.isEmpty()) "[]" else JSONArray(cleaned).toString()
                         editor.putString(BlockingAccessibilityService.KEY_BLOCKED_PACKAGES, json)
